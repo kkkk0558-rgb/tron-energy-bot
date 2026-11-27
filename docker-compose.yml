@@ -1,0 +1,16 @@
+services:
+  bot:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_PATH: /data/bot.db
+      BACKUP_DIR: /data/backups
+      # 钱包加密密钥文件必须持久化，否则重建容器后无法解密私钥（更推荐在 .env 设置 WALLET_ENC_KEY）
+      WALLET_KEY_FILE: /data/.wallet.key
+      ADMIN_WEB_HOST: 0.0.0.0
+    volumes:
+      - ./data:/data
+    ports:
+      # 后台只暴露到宿主机本地，远程请用 SSH 隧道或反向代理
+      - "127.0.0.1:8080:8080"

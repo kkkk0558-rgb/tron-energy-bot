@@ -1,0 +1,9 @@
+.venv
+.env
+*.db
+data
+tests
+__pycache__
+.pytest_cache
+.wallet.key
+backups

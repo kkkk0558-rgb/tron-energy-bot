@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, reauth, empty with context %}
+{% block title %}管理员{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>管理员</h1><p>多账号分权：每人独立账号、角色与两步验证，所有操作分别记入日志</p></div>
+  <div class="actions">
+    <details class="pop">
+      <summary><span class="btn">{{ icon('plus','sm') }}添加管理员</span></summary>
+      <div class="panel" style="width:340px">
+        <form method="post" action="/admins/create">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <h4>添加管理员</h4>
+          <input class="input" name="new_username" placeholder="用户名（字母/数字）" required autocomplete="off">
+          <input class="input" name="new_password" type="password" placeholder="初始密码（≥10 位，含字母和数字）" required autocomplete="new-password">
+          <select class="input" name="new_role">{% for k, v in roles.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>
+          {{ reauth(my_totp) }}
+          <button class="btn sm">创建</button>
+        </form>
+      </div>
+    </details>
+  </div>
+</div>
+
+<div class="cols cols-3" style="margin-bottom:16px">
+  <div class="card"><div class="card-body"><span class="badge brand plain">客服</span>
+    <p class="muted" style="font-size:12.5px;margin:8px 0 0">查看业务数据；开通/取消会员订单；群发消息</p></div></div>
+  <div class="card"><div class="card-body"><span class="badge info plain">财务</span>
+    <p class="muted" style="font-size:12.5px;margin:8px 0 0">客服权限 + 退款、提现审核、调余额、回收能量、托管管理、红包码、报表、导出、查看配置与日志</p></div></div>
+  <div class="card"><div class="card-body"><span class="badge bad plain">超级管理员</span>
+    <p class="muted" style="font-size:12.5px;margin:8px 0 0">全部权限 + 服务钱包、管理员、修改配置、备份</p></div></div>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>用户名</th><th>角色</th><th>两步验证</th><th>状态</th><th>最近登录</th><th class="right">操作</th></tr></thead>
+      <tbody>
+      <tr>
+        <td><b>{{ builtin }}</b> <span class="badge plain">内置</span></td><td><span class="badge bad plain">超级管理员</span></td>
+        <td>{% if builtin_totp %}<span class="badge ok">已开启</span>{% else %}<span class="badge bad">未开启</span>{% endif %}</td>
+        <td><span class="badge ok">启用</span></td><td class="muted">—</td>
+        <td class="right muted" style="font-size:12px">在 .env 中修改</td>
+      </tr>
+      {% for a in rows %}
+      <tr>
+        <td><b>{{ a.username }}</b></td>
+        <td><span class="badge plain {{ {'support':'brand','finance':'info','super':'bad'}[a.role] }}">{{ roles[a.role] }}</span></td>
+        <td>{% if a.totp_enc %}<span class="badge ok">已开启</span>{% else %}<span class="badge warn">未开启</span>{% endif %}</td>
+        <td>{% if a.active %}<span class="badge ok">启用</span>{% else %}<span class="badge">已停用</span>{% endif %}</td>
+        <td class="nowrap text-2">{{ a.last_login|t }}</td>
+        <td class="right">
+          <details class="pop"><summary><span class="btn sm secondary">管理 {{ icon('more','sm') }}</span></summary>
+            <div class="panel" style="width:320px">
+              <form method="post" action="/admins/{{ a.username }}/role">
+                <input type="hidden" name="csrf" value="{{ csrf }}"><h4>修改角色</h4>
+                <select class="input" name="new_role">{% for k, v in roles.items() %}<option value="{{ k }}" {{ 'selected' if k == a.role }}>{{ v }}</option>{% endfor %}</select>
+                {{ reauth(my_totp) }}<button class="btn sm secondary">保存角色</button>
+              </form>
+              <hr>
+              <form method="post" action="/admins/{{ a.username }}/password">
+                <input type="hidden" name="csrf" value="{{ csrf }}"><h4>重置密码</h4>
+                <input class="input" name="new_password" type="password" placeholder="新密码" required autocomplete="new-password">
+                {{ reauth(my_totp) }}<button class="btn sm secondary">重置</button>
+              </form>
+              <hr>
+              <form method="post" action="/admins/{{ a.username }}/{{ 'totp-off' if a.totp_enc else 'totp-on' }}">
+                <input type="hidden" name="csrf" value="{{ csrf }}"><h4>两步验证</h4>
+                {{ reauth(my_totp) }}<button class="btn sm secondary">{{ '关闭两步验证' if a.totp_enc else '开启两步验证（生成密钥）' }}</button>
+              </form>
+              <hr>
+              <form method="post" action="/admins/{{ a.username }}/{{ 'disable' if a.active else 'enable' }}" data-confirm="确认{{ '停用' if a.active else '启用' }} {{ a.username }}？">
+                <input type="hidden" name="csrf" value="{{ csrf }}">
+                {{ reauth(my_totp) }}<button class="btn sm {{ 'danger' if a.active else '' }}">{{ '停用账号' if a.active else '启用账号' }}</button>
+              </form>
+            </div>
+          </details>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

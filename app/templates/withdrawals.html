@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, addr, tx, wbadge, tabs, post, export, empty with context %}
+{% block title %}提现审核{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>提现审核</h1><p>用户提交时余额已扣除；通过后从服务钱包打款，驳回则自动退回余额</p></div>
+  <div class="actions">{{ export('withdrawals') }}</div>
+</div>
+<div class="card">
+  <div class="toolbar">
+    {{ tabs([('pending', '待审核'), ('done', '已打款'), ('rejected', '已驳回'), ('', '全部')], status, 'status') }}
+    <span class="muted" style="margin-left:auto;font-size:12.5px">共 {{ rows|length }} 条</span>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>#</th><th>用户</th><th class="num">扣除余额</th><th class="num">手续费</th><th class="num">实际到账</th><th>收款地址</th><th>申请时间</th><th>状态</th><th>打款交易 / 备注</th><th class="right">操作</th></tr></thead>
+      <tbody>
+      {% for w in rows %}
+      <tr>
+        <td class="muted">{{ w.id }}</td>
+        <td><a class="mono" href="/users/{{ w.user_id }}">{{ w.user_id }}</a></td>
+        <td class="num mono">{{ w.amount|amt }}</td>
+        <td class="num mono text-2">{{ w.fee|amt }}</td>
+        <td class="num mono"><b>{{ (w.amount - w.fee)|amt }}</b></td>
+        <td>{{ addr(w.address) }}</td>
+        <td class="nowrap text-2">{{ w.created_at|t }}</td>
+        <td>{{ wbadge(w.status) }}{% if w.status == 'pending' and dual and w.amount >= dual %}<div class="muted" style="font-size:12px;margin-top:4px">{% if w.approvals %}已初审 {{ w.approvals }}（1/2）{% else %}大额 · 需双人审批{% endif %}</div>{% endif %}</td>
+        <td class="detail">{% if w.txid %}{{ tx(w.txid) }}{% endif %}{% if w.note %}<div>{{ w.note }}</div>{% endif %}</td>
+        <td class="right nowrap">
+          {% if w.status == 'pending' %}
+          {% set need2 = dual and w.amount >= dual %}
+          {% if need2 and not w.approvals %}{{ post('/withdrawals/%d/approve'|format(w.id), '初审通过', '', '大额提现：初审后需另一位管理员复核打款。确认初审？', 'check') }}
+          {% elif need2 and w.approvals == me %}<span class="muted" style="font-size:12px">等待他人复核</span>
+          {% else %}{{ post('/withdrawals/%d/approve'|format(w.id), '复核并打款' if need2 else '通过并打款', '', '确认从服务钱包打款 %s TRX 到 %s？'|format((w.amount - w.fee) / 1000000, w.address), 'check') }}{% endif %}
+          <details class="pop">
+            <summary><span class="btn sm danger-soft">驳回</span></summary>
+            <div class="panel">
+              <form method="post" action="/withdrawals/{{ w.id }}/reject">
+                <input type="hidden" name="csrf" value="{{ csrf }}">
+                <h4>驳回提现 #{{ w.id }}</h4>
+                <input class="input" name="note" placeholder="驳回原因（会发送给用户）" required>
+                <button class="btn sm danger">确认驳回并退回余额</button>
+              </form>
+            </div>
+          </details>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}{{ empty(10, '暂无提现') }}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

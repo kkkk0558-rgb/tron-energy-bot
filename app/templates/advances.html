@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, addr, tx, tabs, empty with context %}
+{% block title %}TRX 预支{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>TRX 预支</h1><p>用户从该地址转入 USDT 闪兑时自动扣还；长期未还可核销计入坏账</p></div>
+</div>
+<div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:16px">
+  <div class="kpi"><div class="k"><span class="ic amber">{{ icon('coins','sm') }}</span>未还笔数</div><div class="v">{{ open_count }}</div><div class="s">上限 {{ rs.advance_max_open }}</div></div>
+  <div class="kpi"><div class="k"><span class="ic red">{{ icon('alert','sm') }}</span>未还金额</div><div class="v">{{ open_total|amt }}<small>TRX</small></div></div>
+</div>
+<div class="card">
+  <div class="toolbar">{{ tabs([('open', '未还'), ('repaid', '已还'), ('written_off', '已核销'), ('failed', '发送失败'), ('', '全部')], status, 'status') }}</div>
+  <div class="table-wrap"><table class="t">
+    <thead><tr><th>#</th><th>地址</th><th>用户</th><th class="num">本金</th><th class="num">待还</th><th>时间</th><th>状态</th><th>放款交易 / 备注</th><th class="right">操作</th></tr></thead>
+    <tbody>
+    {% for a in rows %}
+    <tr>
+      <td class="muted">{{ a.id }}</td><td>{{ addr(a.address) }}</td>
+      <td><a class="mono" href="/users/{{ a.user_id }}">{{ a.user_id }}</a></td>
+      <td class="num mono">{{ a.principal|amt }}</td><td class="num mono"><b>{{ a.amount|amt }}</b></td>
+      <td class="nowrap text-2">{{ a.created_at|t }}</td>
+      <td><span class="badge {{ {'open':'warn','repaid':'ok','written_off':'bad','failed':''}.get(a.status,'') }}">{{ {'open':'未还','repaid':'已还','written_off':'已核销','failed':'发送失败'}.get(a.status, a.status) }}</span></td>
+      <td class="detail">{% if a.txid %}{{ tx(a.txid) }}{% endif %}{% if a.note %}<div>{{ a.note }}</div>{% endif %}</td>
+      <td class="right nowrap">{% if a.status == 'open' %}
+        <details class="pop"><summary><span class="btn sm secondary">处理 {{ icon('more','sm') }}</span></summary>
+          <div class="panel">
+            <form method="post" action="/advances/{{ a.id }}/repaid"><input type="hidden" name="csrf" value="{{ csrf }}">
+              <h4>标记已还清</h4><input class="input" name="note" placeholder="备注（如：用户转 TRX 归还 tx…）"><button class="btn sm">确认已还</button></form>
+            <hr>
+            <form method="post" action="/advances/{{ a.id }}/writeoff" data-confirm="核销后计入坏账，确认？"><input type="hidden" name="csrf" value="{{ csrf }}">
+              <h4>核销（计入坏账）</h4><input class="input" name="note" placeholder="原因"><button class="btn sm danger">核销</button></form>
+          </div>
+        </details>{% endif %}</td>
+    </tr>
+    {% else %}{{ empty(9) }}{% endfor %}
+    </tbody></table></div>
+</div>
+{% endblock %}

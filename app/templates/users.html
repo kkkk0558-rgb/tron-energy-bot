@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "_macros.html" import export, icon, pager, empty, avatar with context %}
+{% block title %}用户{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>用户</h1><p>机器人用户、余额与邀请关系</p></div>
+  <div class="actions">
+    <details class="pop" style="order:2">
+      <summary><span class="btn">{{ icon('send','sm') }}群发消息</span></summary>
+      <div class="panel" style="width:380px">
+        <form method="post" action="/broadcast" data-confirm="确定向全部用户发送这条消息？">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <h4>群发给全部用户</h4>
+          <textarea class="input" name="text" rows="5" required placeholder="消息内容"></textarea>
+          <span class="muted" style="font-size:12px">支持 Telegram HTML：&lt;b&gt; &lt;i&gt; &lt;code&gt; &lt;a href=""&gt;</span>
+          <button class="btn sm">{{ icon('send','sm') }}发送</button>
+        </form>
+      </div>
+    </details>
+    {{ export('users') }}
+    <a class="btn secondary" href="/export/ledger.csv">{{ icon('download','sm') }}导出余额流水</a>
+  </div>
+</div>
+<div class="card">
+  <div class="toolbar">
+    <form class="search" method="get">{{ icon('search','sm') }}<input class="input" name="q" value="{{ q }}" placeholder="搜索用户 ID 或用户名"></form>
+    {% if q %}<a class="btn sm ghost" href="/users">清除搜索</a>{% endif %}
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>用户</th><th class="num">余额 TRX</th><th>邀请人</th><th class="num">已邀请</th><th>首次使用</th><th>最近活跃</th><th></th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+      <tr>
+        <td><a class="user-cell" href="/users/{{ r.user_id }}">{{ avatar(r) }}<span class="stack"><b style="color:var(--text)">{{ '@' ~ r.username if r.username else '未设置用户名' }}</b><small class="mono">{{ r.user_id }}</small></span></a></td>
+        <td class="num mono"><b>{{ r.balance|amt }}</b></td>
+        <td>{% if r.inviter_id %}<a class="mono" href="/users/{{ r.inviter_id }}">{{ r.inviter_id }}</a>{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td class="num">{{ r.invited or '' }}</td>
+        <td class="nowrap text-2">{{ r.first_seen|t }}</td>
+        <td class="nowrap text-2">{{ r.last_seen|t }}</td>
+        <td class="right"><a class="btn sm ghost" href="/users/{{ r.user_id }}">详情 {{ icon('chevron-right','sm') }}</a></td>
+      </tr>
+      {% else %}{{ empty(7, '没有找到用户' if q else '暂无用户') }}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pager(page, pages, total) }}
+</div>
+{% endblock %}

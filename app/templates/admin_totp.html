@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}两步验证密钥{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ target }} 的两步验证已开启</h1><p>请把密钥交给该管理员，在验证器 App 中添加</p></div></div>
+<div class="card" style="max-width:720px">
+  <div class="card-body" style="display:flex;flex-direction:column;gap:14px">
+    <div class="callout danger">{{ icon('alert') }}<span>密钥只显示这一次。请通过安全渠道交给 <b>{{ target }}</b>，不要在群聊中发送。</span></div>
+    <div class="field"><label>密钥（手动输入）</label>
+      <div style="display:flex;gap:8px;align-items:center"><code class="mono" style="padding:10px 12px;background:var(--surface-3);border-radius:8px;flex:1">{{ secret }}</code>
+      <button type="button" class="btn secondary sm" data-copy="{{ secret }}">{{ icon('copy','sm') }}复制</button></div></div>
+    <div class="field"><label>otpauth 链接（可生成二维码）</label><code class="mono" style="overflow-wrap:anywhere">{{ uri }}</code></div>
+    <div><a class="btn" href="/admins">完成</a></div>
+  </div>
+</div>
+{% endblock %}

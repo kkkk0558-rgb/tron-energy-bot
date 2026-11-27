@@ -1,0 +1,76 @@
+{% from "_macros.html" import icon, addr with context %}
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="csrf" content="{{ csrf }}">
+<title>{% block title %}管理后台{% endblock %} · 能量机器人</title>
+<link rel="stylesheet" href="/static/admin.css?v={{ version }}">
+<script src="/static/admin.js?v={{ version }}"></script>
+</head>
+<body>
+{% block body %}
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="logo">{{ icon('zap') }}</span>
+      <span><b>能量机器人</b><small>管理后台 v{{ version }}</small></span>
+    </div>
+
+    {# (key, 链接, 名称, 图标, 最低角色等级 1客服 2财务 3超管) #}
+    {% set groups = [
+      ('概览', [('dash', '/', '仪表盘', 'dashboard', 1), ('reports', '/reports', '利润报表', 'trend', 2)]),
+      ('业务', [('txs', '/txs', '入账记录', 'inbox', 1), ('deleg', '/delegations', '能量闪租', 'zap', 1),
+                ('hosting', '/hosting', '智能托管', 'shield', 1), ('orders', '/orders', '订单', 'receipt', 1)]),
+      ('运营', [('users', '/users', '用户', 'users', 1), ('withdraw', '/withdrawals', '提现审核', 'banknote', 1),
+                ('coupons', '/coupons', '红包码', 'gift', 2), ('advances', '/advances', 'TRX 预支', 'coins', 2)]),
+      ('系统', [('wallets', '/wallets', '服务钱包', 'wallet', 3), ('admins', '/admins', '管理员', 'key', 3),
+                ('settings', '/settings', '配置', 'settings', 2), ('audit', '/audit', '操作日志', 'history', 2)]),
+    ] %}
+    {% for head, items in groups %}{% set vis = items|selectattr(4, 'le', level)|list %}{% if vis %}
+    <div class="nav-group">
+      <div class="nav-head">{{ head }}</div>
+      <nav class="nav">
+        {% for key, href, label, ic, lv in vis %}
+        <a href="{{ href }}" class="{{ 'on' if nav == key }}">{{ icon(ic) }}<span>{{ label }}</span>
+          {% if key == 'orders' and badges and badges.premium %}<span class="count" title="待开通会员">{{ badges.premium }}</span>{% endif %}
+          {% if key == 'withdraw' and badges and badges.withdraw %}<span class="count" title="待审核提现">{{ badges.withdraw }}</span>{% endif %}
+          {% if key == 'txs' and badges and badges.failed %}<span class="count" title="失败入账">{{ badges.failed }}</span>{% endif %}
+        </a>
+        {% endfor %}
+      </nav>
+    </div>
+    {% endif %}{% endfor %}
+
+    <div class="sidebar-foot">
+      <a href="/logout">{{ icon('logout') }}<span>退出登录</span></a>
+    </div>
+  </aside>
+  <div class="scrim" data-nav-toggle></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" data-nav-toggle aria-label="菜单">{{ icon('menu') }}</button>
+      <div class="crumbs">{% block crumbs %}<b>{{ self.title() }}</b>{% endblock %}</div>
+      <span class="spacer"></span>
+      <span class="chip wallet-chip"><span class="dot"></span>服务钱包 {{ addr(service_addr) }}</span>
+      <button class="icon-btn" data-theme-toggle title="切换主题"><span class="theme-light">{{ icon('moon') }}</span><span class="theme-dark">{{ icon('sun') }}</span></button>
+      <span class="chip user-chip">{{ icon('users', 'sm') }}{{ request.session.get('user', '') }}<span class="muted">· {{ roles.get(role, '') }}</span></span>
+    </header>
+
+    <main class="content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}
+
+<div class="toasts">
+  {% for msg, ok in flashes %}
+  <div class="toast {{ '' if ok else 'bad' }}" role="status">{{ icon('check-circle' if ok else 'x-circle') }}<span>{{ msg }}</span><button class="x" aria-label="关闭">×</button></div>
+  {% endfor %}
+</div>
+</body>
+</html>

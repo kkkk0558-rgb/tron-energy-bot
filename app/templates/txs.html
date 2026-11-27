@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "_macros.html" import export, icon, addr, tx, badge, coin, tabs, pager, empty with context %}
+{% block title %}入账记录{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>入账记录</h1><p>转入服务钱包的 TRX / USDT 及其自动处理结果</p></div>
+  <div class="actions">{{ export('txs') }}</div>
+</div>
+<div class="card">
+  <div class="toolbar">
+    {{ tabs([('', '全部'), ('done', '完成'), ('failed', '失败'), ('ignored', '未识别'), ('refunded', '已退款'), ('resolved', '已人工处理'), ('processing', '处理中')], status, 'status') }}
+    <span class="spacer" style="flex:1"></span>
+    {{ tabs([('', '全部币种'), ('TRX', 'TRX'), ('USDT', 'USDT')], kind, 'kind') }}
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>时间</th><th>交易</th><th>币种</th><th class="num">金额</th><th>付款地址</th><th>状态</th><th>处理结果</th><th class="right">操作</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+      <tr>
+        <td class="nowrap text-2">{{ r.created_at|t }}</td>
+        <td>{{ tx(r.txid) }}</td>
+        <td>{{ coin(r.kind) }}</td>
+        <td class="num mono"><b>{{ r.amount|amt }}</b></td>
+        <td>{{ addr(r.sender) }}</td>
+        <td>{{ badge(r.status) }}</td>
+        <td class="detail">{{ r.detail or '' }}</td>
+        <td class="right">
+          {% if r.status in ['failed', 'ignored'] %}
+          <details class="pop">
+            <summary><span class="btn sm secondary">处理 {{ icon('more','sm') }}</span></summary>
+            <div class="panel">
+              <form method="post" action="/txs/{{ r.txid }}/refund" data-confirm="确认从服务钱包原路退款到 {{ r.sender }}？">
+                <input type="hidden" name="csrf" value="{{ csrf }}">
+                <h4>{{ icon('undo','sm') }} 原路退款</h4>
+                <div class="input-affix"><input class="input" name="amount" type="number" step="0.000001" min="0.000001" max="{{ r.amount / 1000000 }}" value="{{ r.amount / 1000000 }}" required><span>{{ r.kind }}</span></div>
+                <input class="input" name="note" placeholder="备注（可选），如：扣 1 TRX 手续费">
+                <button class="btn danger sm">确认退款</button>
+              </form>
+              <hr>
+              <form method="post" action="/txs/{{ r.txid }}/resolve">
+                <input type="hidden" name="csrf" value="{{ csrf }}">
+                <h4>{{ icon('check','sm') }} 仅标记已处理</h4>
+                <div class="row"><input class="input" name="note" placeholder="如：已线下处理"><button class="btn sm secondary">标记</button></div>
+              </form>
+            </div>
+          </details>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}{{ empty(8) }}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pager(page, pages, total) }}
+</div>
+{% endblock %}

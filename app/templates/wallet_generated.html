@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, addr with context %}
+{% block title %}新钱包已生成{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>新钱包已生成</h1><p>该钱包尚未启用，完成下列步骤后再切换</p></div></div>
+<div class="card" style="max-width:760px">
+  <div class="card-body" style="display:flex;flex-direction:column;gap:16px">
+    <div class="callout danger">{{ icon('alert') }}<span><b>私钥只显示这一次</b>，关闭页面后无法再次查看。请立即抄写或存入密码管理器，切勿截图发送到聊天软件。</span></div>
+    <div class="field"><label>钱包地址</label><div>{{ addr(wallet_addr, full=True) }}</div></div>
+    <div class="field"><label>私钥</label>
+      <div style="display:flex;gap:8px;align-items:center">
+        <code class="mono" style="padding:10px 12px;background:var(--surface-3);border-radius:8px;overflow-wrap:anywhere;flex:1">{{ key }}</code>
+        <button type="button" class="btn secondary sm" data-copy="{{ key }}">{{ icon('copy','sm') }}复制</button>
+      </div>
+    </div>
+    <div class="field"><label>启用前请完成</label>
+      <div class="plan-list">
+        <div class="p"><span>① 离线备份私钥</span></div>
+        <div class="p"><span>② 向新地址转入 TRX 激活（建议 ≥ 100 TRX）</span></div>
+        <div class="p"><span>③ 在「服务钱包」页对新钱包「质押获取能量」</span></div>
+        <div class="p"><span>④ 点击「设为当前钱包」完成切换</span></div>
+      </div>
+    </div>
+    <div><a class="btn" href="/wallets">我已备份，返回钱包列表</a></div>
+  </div>
+</div>
+{% endblock %}

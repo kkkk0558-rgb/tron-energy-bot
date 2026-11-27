@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, addr, tx, badge, tabs, post, empty with context %}
+{% block title %}能量闪租{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>能量闪租</h1><p>直接转账或余额购买产生的能量委托，到期自动回收</p></div>
+</div>
+<div class="card">
+  <div class="toolbar">
+    {{ tabs([('active', '生效中'), ('done', '已回收'), ('failed', '回收失败'), ('', '全部')], status, 'status') }}
+    <span class="muted" style="margin-left:auto;font-size:12.5px">共 {{ rows|length }} 条</span>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>#</th><th>接收地址</th><th class="num">能量</th><th class="num">占用质押</th><th>到期</th><th>状态</th><th>委托交易</th><th class="right">操作</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+      {% set left = r.expires_at - now %}
+      <tr>
+        <td class="muted">{{ r.id }}</td>
+        <td>{{ addr(r.receiver) }}</td>
+        <td class="num mono"><b>{{ '{:,}'.format(r.energy) }}</b></td>
+        <td class="num mono text-2">{{ r.sun|amt }} TRX</td>
+        <td class="nowrap">
+          <div class="stack">{{ r.expires_at|t }}
+            {% if r.status == 'active' %}<small>{% if left > 0 %}{{ icon('clock','sm') }} 剩 {{ left // 60 }} 分钟{% else %}待回收{% endif %}</small>{% endif %}
+          </div>
+        </td>
+        <td><div class="stack">{{ badge(r.status) }}{% if r.attempts %}<small>重试 {{ r.attempts }} 次</small>{% endif %}</div></td>
+        <td>{{ tx(r.txid) }}</td>
+        <td class="right">{% if r.status in ['active', 'failed'] %}{{ post('/delegations/%d/reclaim'|format(r.id), '立即回收', 'danger-soft', '确定立即回收该笔能量？用户将失去剩余能量。', 'undo') }}{% endif %}</td>
+      </tr>
+      {% else %}{{ empty(8) }}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, post, empty with context %}
+{% block title %}红包码{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>红包码</h1><p>用户在机器人「个人中心 → 领红包」输入后，金额直接计入余额；每人每码限领一次</p></div>
+  <div class="actions">
+    <details class="pop"><summary><span class="btn">{{ icon('plus','sm') }}创建红包码</span></summary>
+      <div class="panel" style="width:320px">
+        <form method="post" action="/coupons/create">
+          <input type="hidden" name="csrf" value="{{ csrf }}"><h4>创建红包码</h4>
+          <input class="input mono" name="code" placeholder="红包码（留空自动生成）" maxlength="24">
+          <div class="input-affix"><input class="input" name="amount" type="number" step="0.01" min="0.01" placeholder="每份金额" required><span>TRX</span></div>
+          <div class="input-affix"><input class="input" name="max_uses" type="number" min="1" placeholder="份数" required><span>份</span></div>
+          <div class="input-affix"><input class="input" name="days" type="number" min="0" step="1" placeholder="有效天数（0=长期）"><span>天</span></div>
+          <input class="input" name="note" placeholder="备注（如：双十一活动）">
+          <button class="btn sm">创建</button>
+        </form>
+      </div>
+    </details>
+  </div>
+</div>
+<div class="card"><div class="table-wrap"><table class="t">
+  <thead><tr><th>红包码</th><th class="num">每份</th><th>领取</th><th>有效期</th><th>备注</th><th>创建</th><th>状态</th><th class="right">操作</th></tr></thead>
+  <tbody>
+  {% for c in rows %}{% set expired = c.expires_at and c.expires_at < now %}
+  <tr>
+    <td><span class="addr"><b>{{ c.code }}</b><button type="button" class="copy" data-copy="{{ c.code }}">{{ icon('copy','sm') }}</button></span></td>
+    <td class="num mono">{{ c.amount|amt }} TRX</td>
+    <td>{{ c.used }} / {{ c.max_uses }}</td>
+    <td class="nowrap text-2">{{ c.expires_at|t if c.expires_at else '长期' }}</td>
+    <td class="detail">{{ c.note or '' }}</td>
+    <td class="nowrap text-2">{{ c.created_by }} · {{ c.created_at|t }}</td>
+    <td>{% if not c.active %}<span class="badge">已停用</span>{% elif expired %}<span class="badge">已过期</span>{% elif c.used >= c.max_uses %}<span class="badge info">已领完</span>{% else %}<span class="badge ok">进行中</span>{% endif %}</td>
+    <td class="right">{{ post('/coupons/%s/toggle'|format(c.code), '停用' if c.active else '启用', 'secondary') }}</td>
+  </tr>
+  {% else %}{{ empty(8, '暂无红包码') }}{% endfor %}
+  </tbody></table></div></div>
+{% endblock %}

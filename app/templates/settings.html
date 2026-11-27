@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, addr with context %}
+{% block title %}配置{% endblock %}
+{% block content %}
+<form method="post" action="/settings">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<div class="page-head">
+  <div><h1>配置</h1><p>价格与业务参数保存后立即生效，无需重启</p></div>
+  <div class="actions"><button class="btn">{{ icon('check','sm') }}保存配置</button></div>
+</div>
+
+<div class="cols cols-3">
+  <div class="card">
+    <div class="card-head"><span class="head-ic amber">{{ icon('zap','sm') }}</span><h3>能量闪租</h3></div>
+    <div class="card-body field">
+      <textarea class="input mono" name="energy" rows="6">{{ text.energy }}</textarea>
+      <span class="hint">每行一个套餐：<code>支付TRX 能量 小时</code>，例如 <code>3 65000 1</code>。支付金额不可重复，系统靠金额识别套餐。</span>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><span class="head-ic green">{{ icon('shield','sm') }}</span><h3>笔数套餐</h3></div>
+    <div class="card-body field">
+      <textarea class="input mono" name="package" rows="6">{{ text.package }}</textarea>
+      <span class="hint">每行：<code>笔数 TRX</code>，例如 <code>10 25</code></span>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><span class="head-ic blue">{{ icon('plane','sm') }}</span><h3>飞机会员</h3></div>
+    <div class="card-body field">
+      <textarea class="input mono" name="premium" rows="6">{{ text.premium }}</textarea>
+      <span class="hint">每行：<code>月数 TRX</code>，例如 <code>3 120</code></span>
+    </div>
+  </div>
+</div>
+
+<div class="cols cols-3 section">
+  <div class="card">
+    <div class="card-head"><span class="head-ic ">{{ icon('refresh','sm') }}</span><h3>闪兑</h3></div>
+    <div class="card-body">
+      <div class="field-row"><div class="lbl">手续费<small>从兑换金额中扣除</small></div><div class="input-affix"><input class="input" name="swap_fee_pct" type="number" step="0.01" min="0" max="49" value="{{ rs.swap_fee_pct }}" required><span>%</span></div></div>
+      <div class="field-row"><div class="lbl">最低 USDT<small>低于此值不兑换</small></div><div class="input-affix"><input class="input" name="swap_min_usdt" type="number" step="0.01" min="0" value="{{ rs.swap_min_usdt }}" required><span>USDT</span></div></div>
+      <div class="field-row"><div class="lbl">最低 TRX<small>非能量套餐金额</small></div><div class="input-affix"><input class="input" name="swap_min_trx" type="number" step="0.01" min="0" value="{{ rs.swap_min_trx }}" required><span>TRX</span></div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><span class="head-ic green">{{ icon('gift','sm') }}</span><h3>余额与返佣</h3></div>
+    <div class="card-body">
+      <div class="field-row"><div class="lbl">返佣比例<small>被邀请人每笔消费</small></div><div class="input-affix"><input class="input" name="ref_pct" type="number" step="0.1" min="0" max="50" value="{{ rs.ref_pct }}" required><span>%</span></div></div>
+      <div class="field-row"><div class="lbl">最低充值<small>余额充值下限</small></div><div class="input-affix"><input class="input" name="topup_min" type="number" step="1" min="1" value="{{ rs.topup_min }}" required><span>TRX</span></div></div>
+      <div class="field-row"><div class="lbl">最低提现<small>需大于手续费</small></div><div class="input-affix"><input class="input" name="withdraw_min" type="number" step="0.1" min="0" value="{{ rs.withdraw_min }}" required><span>TRX</span></div></div>
+      <div class="field-row"><div class="lbl">提现手续费<small>每笔固定扣除</small></div><div class="input-affix"><input class="input" name="withdraw_fee" type="number" step="0.1" min="0" value="{{ rs.withdraw_fee }}" required><span>TRX</span></div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><span class="head-ic red">{{ icon('alert','sm') }}</span><h3>告警阈值</h3></div>
+    <div class="card-body">
+      <div class="field-row"><div class="lbl">TRX 余额低于<small>每 5 分钟检查</small></div><div class="input-affix"><input class="input" name="alert_min_trx" type="number" step="1" min="0" value="{{ rs.alert_min_trx }}" required><span>TRX</span></div></div>
+      <div class="field-row"><div class="lbl">可用能量低于<small>1 小时内不重复</small></div><input class="input" name="alert_min_energy" type="number" step="1000" min="0" value="{{ rs.alert_min_energy }}" required></div>
+    </div>
+  </div>
+</div>
+</form>
+
+<div class="cols cols-3 section">
+  <div class="card">
+    <div class="card-head"><span class="head-ic green">{{ icon('gift','sm') }}</span><h3>折扣与会员等级</h3></div>
+    <div class="card-body">
+      <div class="field-row"><div class="lbl">首单折扣<small>用户第一笔消费，0=关闭</small></div><div class="input-affix"><input class="input" name="first_order_pct" type="number" step="0.1" min="0" max="50" value="{{ rs.first_order_pct }}"><span>%</span></div></div>
+      <div class="field" style="margin-top:10px"><label>会员等级</label>
+        <textarea class="input mono" name="vip_tiers" rows="4" placeholder="1000 3&#10;5000 5">{{ text.vip }}</textarea>
+        <span class="hint">每行：<code>累计消费TRX 折扣%</code>，如 <code>1000 3</code>。留空=不启用。与首单折扣取较大者。</span></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><span class="head-ic blue">{{ icon('battery','sm') }}</span><h3>带宽租赁 · USDT 支付</h3></div>
+    <div class="card-body">
+      <div class="field"><label>带宽套餐（仅余额购买）</label>
+        <textarea class="input mono" name="bandwidth" rows="3">{{ text.bandwidth }}</textarea>
+        <span class="hint">每行：<code>TRX 带宽 小时</code>，如 <code>1 1000 24</code>。留空=不出售。需先在「服务钱包」质押获取带宽。</span></div>
+      <div class="field-row"><div class="lbl">USDT 支付<small>套餐/会员/充值可用 USDT 付款</small></div>
+        <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="usdt_pay" value="1" {{ 'checked' if rs.usdt_pay }}> 开启</label></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><span class="head-ic amber">{{ icon('coins','sm') }}</span><h3>TRX 预支</h3></div>
+    <div class="card-body">
+      <div class="field-row"><div class="lbl">每次预支<small>0=关闭此功能</small></div><div class="input-affix"><input class="input" name="advance_trx" type="number" step="0.1" min="0" value="{{ rs.advance_trx }}"><span>TRX</span></div></div>
+      <div class="field-row"><div class="lbl">预支手续费<small>归还时一并扣除</small></div><div class="input-affix"><input class="input" name="advance_fee" type="number" step="0.1" min="0" value="{{ rs.advance_fee }}"><span>TRX</span></div></div>
+      <div class="field-row"><div class="lbl">地址最低持有<small>风控：需持有该数量 USDT</small></div><div class="input-affix"><input class="input" name="advance_min_usdt" type="number" step="1" min="0" value="{{ rs.advance_min_usdt }}"><span>USDT</span></div></div>
+      <div class="field-row"><div class="lbl">未还笔数上限<small>全平台同时未还</small></div><input class="input" name="advance_max_open" type="number" step="1" min="0" value="{{ rs.advance_max_open }}"></div>
+    </div>
+  </div>
+</div>
+
+<div class="cols cols-3 section">
+  <div class="card">
+    <div class="card-head"><span class="head-ic blue">{{ icon('shield','sm') }}</span><h3>资金安全</h3></div>
+    <div class="card-body">
+      <div class="field-row"><div class="lbl">失败自动退款<small>能量出租/闪兑失败时原路退回付款人</small></div>
+        <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="auto_refund" value="1" {{ 'checked' if rs.auto_refund }}> 开启</label></div>
+      <div class="field-row"><div class="lbl">热钱包 TRX 上限<small>超出部分自动转冷钱包，0=关闭</small></div><div class="input-affix"><input class="input" name="hot_max_trx" type="number" step="1" min="0" value="{{ rs.hot_max_trx }}"><span>TRX</span></div></div>
+      <div class="field-row"><div class="lbl">热钱包 USDT 上限<small>0=关闭</small></div><div class="input-affix"><input class="input" name="hot_max_usdt" type="number" step="1" min="0" value="{{ rs.hot_max_usdt }}"><span>USDT</span></div></div>
+      <div class="field-row"><div class="lbl">提现单笔上限<small>0=不限</small></div><div class="input-affix"><input class="input" name="withdraw_max_single" type="number" step="1" min="0" value="{{ rs.withdraw_max_single }}"><span>TRX</span></div></div>
+      <div class="field-row"><div class="lbl">每人 24 小时上限<small>0=不限</small></div><div class="input-affix"><input class="input" name="withdraw_daily_user" type="number" step="1" min="0" value="{{ rs.withdraw_daily_user }}"><span>TRX</span></div></div>
+      <div class="field-row"><div class="lbl">新用户提现冷却<small>注册后多久可提现，0=不限</small></div><div class="input-affix"><input class="input" name="withdraw_new_user_hours" type="number" step="1" min="0" value="{{ rs.withdraw_new_user_hours }}"><span>小时</span></div></div>
+      <div class="field-row"><div class="lbl">双人审批阈值<small>≥ 此金额需两位管理员，0=关闭</small></div><div class="input-affix"><input class="input" name="withdraw_dual_threshold" type="number" step="1" min="0" value="{{ rs.withdraw_dual_threshold }}"><span>TRX</span></div></div>
+      <p class="muted" style="font-size:12px;margin:10px 0 0">冷钱包：{% if cfg.cold_wallet %}<span class="mono">{{ cfg.cold_wallet }}</span>{% else %}<span class="neg">未配置（在 .env 设置 COLD_WALLET）</span>{% endif %}。上限需覆盖用户余额与待打款提现，否则提现会因余额不足失败。</p>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><span class="head-ic {{ 'green' if cfg.web_totp_secret else 'red' }}">{{ icon('key','sm') }}</span><h3>登录安全</h3></div>
+    <div class="card-body">
+      {% if cfg.web_totp_secret %}<span class="badge ok">两步验证已开启</span>
+      <p class="muted" style="font-size:12.5px;margin:10px 0 0">登录需输入验证器 App 的 6 位动态码。</p>
+      {% else %}<span class="badge bad">两步验证未开启</span>
+      <p class="muted" style="font-size:12.5px;margin:10px 0 0">后台可直接操作资金，强烈建议开启：运行 <code>.venv/bin/python tools/gen_totp.py</code>，把输出的密钥填入 <code>.env</code> 的 <code>ADMIN_WEB_TOTP_SECRET</code> 后重启。</p>{% endif %}
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><span class="head-ic blue">{{ icon('database','sm') }}</span><h3>数据库备份</h3>
+      <span class="tools"><form class="inline" method="post" action="/backup"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn sm secondary">{{ icon('download','sm') }}立即备份</button></form></span></div>
+    <div class="card-body">
+      <p class="muted" style="font-size:12.5px;margin:0">每 24 小时自动备份到 <code>{{ cfg.backup_dir }}/</code>，保留最近 {{ cfg.backup_keep }} 份。建议定期把备份复制到其它机器。</p>
+    </div>
+  </div>
+</div>
+
+<div class="card section">
+  <div class="card-head"><h3>系统参数</h3><span class="sub">修改 .env 后重启生效</span></div>
+  <div class="dl">
+    <div class="dt">服务钱包</div><div>{{ addr(service_addr, full=True) }}</div>
+    <div class="dt">TRON 节点</div><div class="mono">{{ cfg.tron_api }}</div>
+    <div class="dt">USDT 合约</div><div>{{ addr(cfg.usdt, full=True) }}</div>
+    <div class="dt">WTRX 合约</div><div>{{ addr(cfg.wtrx, full=True) }}</div>
+    <div class="dt">SunSwap V2 Router</div><div>{{ addr(cfg.router, full=True) }}</div>
+    <div class="dt">闪兑滑点保护</div><div>{{ cfg.swap_slippage_pct }}%</div>
+    <div class="dt">托管</div><div>每笔 {{ '{:,}'.format(cfg.per_tx_energy) }} 能量 · 扣笔阈值 {{ '{:,}'.format(cfg.hosting_use_threshold) }} · 每 {{ cfg.hosting_interval }} 秒检查</div>
+    <div class="dt">订单有效期</div><div>{{ cfg.order_ttl // 60 }} 分钟</div>
+    <div class="dt">入账轮询</div><div>每 {{ cfg.poll_interval }} 秒</div>
+    <div class="dt">合约 fee limit</div><div>{{ cfg.fee_limit_sun / 1000000 }} TRX</div>
+    <div class="dt">机器人管理员</div><div class="mono">{{ cfg.admin_ids|join(', ') or '未设置' }}</div>
+  </div>
+</div>
+{% endblock %}

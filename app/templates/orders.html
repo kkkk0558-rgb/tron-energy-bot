@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_macros.html" import export, icon, tx, badge, post, odesc, tabs, empty, KINDS with context %}
+{% block title %}订单{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>订单</h1><p>笔数套餐、飞机会员、余额买能量与充值订单</p></div>
+  <div class="actions">{{ export('orders') }}</div>
+</div>
+<div class="card">
+  <div class="toolbar">
+    {{ tabs([('', '全部类型'), ('package', '笔数套餐'), ('premium', '飞机会员'), ('energy', '能量购买'), ('bandwidth', '带宽购买'), ('topup', '余额充值')], kind, 'kind') }}
+    <span style="flex:1"></span>
+    {{ tabs([('', '全部状态'), ('pending', '待支付'), ('paid', '已付款'), ('done', '完成'), ('expired', '已过期'), ('cancelled', '已取消'), ('refunded', '已退款')], status, 'status') }}
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>#</th><th>类型</th><th>内容</th><th>目标</th><th class="num">金额</th><th>用户</th><th>创建时间</th><th>状态</th><th>付款</th><th class="right">操作</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+      <tr>
+        <td class="muted">{{ r.id }}</td>
+        <td>{{ KINDS.get(r.kind, r.kind) }}</td>
+        <td><b>{{ odesc(r) }}</b></td>
+        <td class="mono">{% if r.kind == 'premium' %}@{{ r.target }}{% elif r.target %}<span title="{{ r.target }}">{{ r.target|short }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td class="num mono">{{ '%.3f'|format(r.amount_sun / 1000000) }}{% if r.currency == 'USDT' %} <span class="coin USDT">USDT</span>{% endif %}</td>
+        <td><a class="mono" href="/users/{{ r.user_id }}">{{ r.user_id }}</a></td>
+        <td class="nowrap text-2">{{ r.created_at|t }}</td>
+        <td>{{ badge(r.status) }}</td>
+        <td>{{ tx(r.txid) }}</td>
+        <td class="right nowrap">
+          {% if r.kind == 'premium' and r.status == 'paid' %}{{ post('/orders/%d/complete'|format(r.id), '已开通', '', '确认已为 @%s 开通会员？将通知用户。'|format(r.target), 'check') }}
+          {{ post('/orders/%d/refund'|format(r.id), '退款', 'danger-soft', '无法开通？将 %s TRX 退回用户余额，并扣回已发放的返佣。'|format(r.amount_sun / 1000000), 'undo') }}{% endif %}
+          {% if r.status == 'pending' %}{{ post('/orders/%d/cancel'|format(r.id), '取消', 'secondary', '确定取消该订单？') }}{% endif %}
+        </td>
+      </tr>
+      {% else %}{{ empty(10) }}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

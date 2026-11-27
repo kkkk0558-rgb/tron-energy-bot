@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, pager, empty with context %}
+{% block title %}操作日志{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>操作日志</h1><p>后台所有写操作、登录记录与群发</p></div>
+</div>
+<div class="card">
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>时间</th><th>操作人</th><th>操作</th><th>结果</th><th>详情</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+      <tr><td class="nowrap text-2">{{ r.created_at|t }}</td><td><b>{{ r.actor }}</b></td><td class="mono">{{ r.action }}</td>
+        <td>{% if r.ok %}<span class="badge ok">成功</span>{% else %}<span class="badge bad">失败</span>{% endif %}</td>
+        <td class="detail">{{ r.detail or '' }}</td></tr>
+      {% else %}{{ empty(5) }}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pager(page, pages, total) }}
+</div>
+{% endblock %}

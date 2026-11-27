@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, addr, post, empty with context %}
+{% block title %}智能托管{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>智能托管</h1><p>笔数套餐地址：始终保持一笔能量，使用后自动扣笔并补充</p></div>
+  <div class="actions">
+    <details class="pop">
+      <summary><span class="btn">{{ icon('plus','sm') }}添加 / 赠送笔数</span></summary>
+      <div class="panel">
+        <form method="post" action="/hosting/add">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <h4>手动添加托管</h4>
+          <input class="input" name="address" placeholder="T 开头的 TRON 地址" required>
+          <input class="input" name="user_id" type="number" placeholder="归属用户 Telegram ID" required>
+          <div class="input-affix"><input class="input" name="count" type="number" min="1" placeholder="笔数" required><span>笔</span></div>
+          <button class="btn sm">确认添加</button>
+        </form>
+      </div>
+    </details>
+  </div>
+</div>
+<div class="card">
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>托管地址</th><th>用户</th><th>剩余笔数</th><th>能量状态</th><th>更新时间</th><th class="right">操作</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+      <tr>
+        <td>{{ addr(r.address) }}</td>
+        <td><a class="mono" href="/users/{{ r.user_id }}">{{ r.user_id }}</a></td>
+        <td>
+          <form class="inline" method="post" action="/hosting/{{ r.address }}/set">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <input class="input sm mono" name="remaining" type="number" min="0" value="{{ r.remaining }}" style="width:80px">
+            <button class="btn sm ghost">保存</button>
+          </form>
+        </td>
+        <td>{% if r.delegated_sun %}<span class="badge ok">能量就绪 · {{ r.delegated_sun|amt }} TRX</span>{% elif r.remaining %}<span class="badge warn">等待委托</span>{% else %}<span class="badge">已用完</span>{% endif %}</td>
+        <td class="nowrap text-2">{{ r.updated_at|t }}</td>
+        <td class="right">{% if r.remaining or r.delegated_sun %}{{ post('/hosting/%s/stop'|format(r.address), '停用', 'danger-soft', '将回收已委托能量并把剩余笔数清零，确定？', 'x-circle') }}{% endif %}</td>
+      </tr>
+      {% else %}{{ empty(6, '暂无托管地址') }}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

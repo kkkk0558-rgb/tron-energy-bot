@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, addr, tx, badge, coin, empty with context %}
+{% block title %}仪表盘{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>仪表盘</h1><p>今日运营概况与服务钱包状态</p></div>
+  <div class="actions"><a class="btn secondary" href="/">{{ icon('refresh') }}刷新</a></div>
+</div>
+
+{# ---------- 待办提醒 ---------- #}
+{% if s.premium_todo or s.failed or s.withdraw_todo.c %}
+<div style="margin-bottom:16px">
+  {% if s.premium_todo %}<div class="callout warn">{{ icon('plane') }}<span>有 <b>{{ s.premium_todo }}</b> 个飞机会员订单已付款，等待人工开通</span><a class="go" href="/orders?kind=premium&status=paid">去处理 →</a></div>{% endif %}
+  {% if s.withdraw_todo.c %}<div class="callout info">{{ icon('banknote') }}<span>有 <b>{{ s.withdraw_todo.c }}</b> 笔提现待审核，合计到账 <b>{{ s.withdraw_todo.s|amt }}</b> TRX</span><a class="go" href="/withdrawals">去审核 →</a></div>{% endif %}
+  {% if s.failed %}<div class="callout danger">{{ icon('alert') }}<span>有 <b>{{ s.failed }}</b> 笔入账处理失败，需要退款或人工处理</span><a class="go" href="/txs?status=failed">去处理 →</a></div>{% endif %}
+</div>
+{% endif %}
+
+<div class="cols cols-main">
+  {# ---------- 钱包 ---------- #}
+  <div class="wallet">
+    <div class="top">
+      <span class="label">{{ icon('wallet','sm') }} 服务钱包</span>
+      <span class="addr" style="color:#fff">{{ addr(service_addr, full=True) }}</span>
+    </div>
+    {% if wallet.error %}
+      <div class="err">{{ icon('alert','sm') }} 链上数据获取失败：{{ wallet.error }}</div>
+    {% else %}
+    <div class="metrics">
+      <div class="m">
+        <div class="k">{{ coin('TRX') }} 余额</div>
+        <div class="v">{{ wallet.trx|num }}</div>
+        {% if wallet.trx < rs.alert_min_trx %}<span class="warn">{{ icon('alert','sm') }}低于 {{ rs.alert_min_trx|num(0) }}</span>{% endif %}
+      </div>
+      <div class="m">
+        <div class="k">{{ coin('USDT') }} 余额</div>
+        <div class="v">{{ wallet.usdt|num }}</div>
+      </div>
+      <div class="m">
+        <div class="k">{{ icon('battery','sm') }} 可用能量</div>
+        <div class="v">{{ '{:,}'.format(wallet.energy_available) }}</div>
+        {% if wallet.energy_available < rs.alert_min_energy %}<span class="warn">{{ icon('alert','sm') }}低于 {{ '{:,}'.format(rs.alert_min_energy) }}</span>{% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  {# ---------- 负债 ---------- #}
+  <div class="card">
+    <div class="card-head"><h3>用户资金</h3><span class="sub">平台对用户的负债</span></div>
+    <div class="card-body">
+      <div class="muted" style="font-size:12.5px">用户余额总额</div>
+      <div class="legend-v">{{ s.balance_total|amt }} <small class="muted" style="font-size:13px;font-weight:500">TRX</small></div>
+      {% if not wallet.error %}
+        {% set cover = wallet.trx * 1000000 - s.balance_total - s.withdraw_todo.s %}
+        <div style="margin-top:12px">
+          {% if cover >= 0 %}<span class="badge ok">钱包可覆盖，富余 {{ (cover / 1000000)|num }} TRX</span>
+          {% else %}<span class="badge bad">钱包不足以覆盖，缺口 {{ (-cover / 1000000)|num }} TRX</span>{% endif %}
+        </div>
+      {% endif %}
+      {% if s.withdraw_todo.c %}<div class="muted" style="font-size:12.5px;margin-top:8px">另有待打款提现 {{ s.withdraw_todo.s|amt }} TRX（已计入）</div>{% endif %}
+      <div class="muted" style="font-size:12px;margin-top:12px">服务钱包 TRX 应始终不少于用户余额 + 待打款提现</div>
+    </div>
+  </div>
+</div>
+
+{# ---------- 今日指标 ---------- #}
+<div class="kpis section">
+  <div class="kpi"><div class="k"><span class="ic red">{{ icon('coins','sm') }}</span>今日 TRX 入账</div>
+    <div class="v">{{ (s.income.TRX.amount if s.income.TRX else 0)|amt }}</div>
+    <div class="s">{{ s.income.TRX.count if s.income.TRX else 0 }} 笔</div></div>
+  <div class="kpi"><div class="k"><span class="ic green">{{ icon('coins','sm') }}</span>今日 USDT 入账</div>
+    <div class="v">{{ (s.income.USDT.amount if s.income.USDT else 0)|amt }}</div>
+    <div class="s">{{ s.income.USDT.count if s.income.USDT else 0 }} 笔</div></div>
+  <div class="kpi"><div class="k"><span class="ic">{{ icon('cart','sm') }}</span>今日付费订单</div>
+    <div class="v">{{ s.orders_today }}</div><div class="s">套餐 / 会员 / 能量 / 充值</div></div>
+  <div class="kpi"><div class="k"><span class="ic blue">{{ icon('user-plus','sm') }}</span>今日新增用户</div>
+    <div class="v">{{ s.users_new }}</div><div class="s">累计 {{ s.users }} 人</div></div>
+  <a class="kpi" href="/delegations"><div class="k"><span class="ic amber">{{ icon('zap','sm') }}</span>生效中闪租</div>
+    <div class="v">{{ s.deleg.c }}</div><div class="s">{{ '{:,}'.format(s.deleg.e) }} 能量</div></a>
+  <a class="kpi" href="/hosting"><div class="k"><span class="ic green">{{ icon('shield','sm') }}</span>托管地址</div>
+    <div class="v">{{ s.hosting.c }}</div><div class="s">剩余 {{ s.hosting.r }} 笔</div></a>
+  <a class="kpi {{ 'alert' if s.premium_todo }}" href="/orders?kind=premium&status=paid"><div class="k"><span class="ic">{{ icon('plane','sm') }}</span>待开通会员</div>
+    <div class="v">{{ s.premium_todo }}</div><div class="s">需人工处理</div></a>
+  <a class="kpi {{ 'alert' if s.failed }}" href="/txs?status=failed"><div class="k"><span class="ic red">{{ icon('alert','sm') }}</span>失败入账</div>
+    <div class="v">{{ s.failed }}</div><div class="s">待退款或人工处理</div></a>
+</div>
+
+{# ---------- 图表 ---------- #}
+<div class="cols cols-2 section">
+  {% for kind in ['TRX', 'USDT'] %}{% set c = chart[kind] %}
+  <div class="card">
+    <div class="card-head">
+      <h3>近 7 天 {{ kind }} 入账</h3>
+      <span class="tools"><span class="muted" style="font-size:12.5px">合计</span><b>{{ c.sum|num }}</b></span>
+    </div>
+    <div class="card-body">
+      <div class="bars">
+        <div class="grid"><i></i><i></i><i></i><i></i></div>
+        {% for p in c.pts %}
+        <div class="col {{ 'today' if loop.last }}">
+          <div class="track"><div class="bar {{ kind }}" style="height:{{ (p.v / c.max * 100) if c.max else 0 }}%"><span class="tip">{{ p.d }} · {{ p.v|num }} {{ kind }}</span></div></div>
+          <div class="lbl">{{ '今天' if loop.last else p.d }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{# ---------- 最近入账 ---------- #}
+<div class="card section">
+  <div class="card-head"><h3>最近入账</h3><span class="tools"><a class="btn sm ghost" href="/txs">查看全部 {{ icon('chevron-right','sm') }}</a></span></div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>时间</th><th>币种</th><th class="num">金额</th><th>付款地址</th><th>状态</th><th>处理结果</th></tr></thead>
+      <tbody>
+      {% for r in recent %}
+      <tr><td class="nowrap text-2">{{ r.created_at|t }}</td><td>{{ coin(r.kind) }}</td><td class="num mono">{{ r.amount|amt }}</td>
+        <td>{{ addr(r.sender) }}</td><td>{{ badge(r.status) }}</td><td class="detail">{{ r.detail or '' }}</td></tr>
+      {% else %}{{ empty(6) }}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

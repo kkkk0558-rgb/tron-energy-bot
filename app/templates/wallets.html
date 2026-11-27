@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, addr, reauth with context %}
+{% block title %}服务钱包{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>服务钱包</h1><p>收款、出租能量、闪兑与提现打款所用的钱包；切换后立即生效，无需重启</p></div>
+  <div class="actions">
+    <details class="pop">
+      <summary><span class="btn secondary">{{ icon('download','sm') }}导入私钥</span></summary>
+      <div class="panel" style="width:360px">
+        <form method="post" action="/wallets/import" data-confirm="确认导入该钱包？">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <h4>导入已有钱包</h4>
+          <input class="input mono" name="private_key" type="password" placeholder="64 位十六进制私钥" autocomplete="off" required>
+          <input class="input" name="label" placeholder="备注名（可选）">
+          <label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" name="activate" value="1"> 导入后立即设为当前钱包</label>
+          {{ reauth(totp_on) }}
+          <button class="btn sm">确认导入</button>
+        </form>
+      </div>
+    </details>
+    <details class="pop">
+      <summary><span class="btn">{{ icon('plus','sm') }}生成新钱包</span></summary>
+      <div class="panel" style="width:340px">
+        <form method="post" action="/wallets/generate">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <h4>生成新钱包</h4>
+          <span class="muted" style="font-size:12px">生成后私钥只显示一次，请立即离线备份。新钱包需先转入 TRX 激活并质押后才能使用。</span>
+          <input class="input" name="label" placeholder="备注名（可选）">
+          {{ reauth(totp_on) }}
+          <button class="btn sm">生成</button>
+        </form>
+      </div>
+    </details>
+  </div>
+</div>
+
+<div class="callout info" style="margin-bottom:16px">{{ icon('alert') }}
+  <span>切换钱包后：新订单与机器人展示的收款地址立即改为新钱包；旧钱包委托出去的能量仍由旧钱包到期回收；旧钱包继续监听 <b>{{ watch_days }}</b> 天，期间收到的款转人工处理（可原路退款）。私钥已加密保存在数据库。</span>
+</div>
+
+{% for r in rows %}{% set w, st, ob = r.w, r.st, r.ob %}{% set active = w.status == 'active' %}
+<div class="card section" {% if active %}style="border-color:color-mix(in srgb, var(--primary) 45%, var(--border))"{% endif %}>
+  <div class="card-head">
+    <span class="head-ic {{ '' if active else 'amber' }}">{{ icon('wallet','sm') }}</span>
+    <h3>{{ w.label or '未命名钱包' }}</h3>
+    {% if active %}<span class="badge ok">当前钱包</span>
+    {% else %}{% set left = watch_days - ((now - (w.retired_at or 0)) // 86400) %}<span class="badge">已停用 · {{ w.retired_at|t }}</span>
+      {% if left > 0 %}<span class="badge warn plain">入账监听剩 {{ left }} 天</span>{% endif %}{% endif %}
+    <span class="tools">{{ addr(w.address, full=True) }}</span>
+  </div>
+
+  {% if st.error %}
+  <div class="card-body"><div class="callout danger">{{ icon('alert') }}<span>链上数据获取失败：{{ st.error }}</span></div></div>
+  {% else %}
+  <div class="card-body">
+    {% if not st.activated %}
+    <div class="callout warn" style="margin-bottom:14px">{{ icon('alert') }}<span>该地址尚未激活：请先向它转入少量 TRX（建议 ≥ 100 TRX 用于手续费与质押）</span></div>
+    {% elif active and st.staked + st.delegated == 0 %}
+    <div class="callout warn" style="margin-bottom:14px">{{ icon('alert') }}<span>当前钱包没有质押，<b>无法出租能量</b>，智能托管也会失败。请在下方质押 TRX 获取能量。</span></div>
+    {% endif %}
+    <div class="kpis">
+      <div class="kpi"><div class="k"><span class="ic red">{{ icon('coins','sm') }}</span>TRX 余额</div><div class="v">{{ st.trx|num }}</div></div>
+      <div class="kpi"><div class="k"><span class="ic green">{{ icon('coins','sm') }}</span>USDT 余额</div><div class="v">{{ st.usdt|num }}</div></div>
+      <div class="kpi"><div class="k"><span class="ic amber">{{ icon('battery','sm') }}</span>可用能量</div><div class="v">{{ '{:,}'.format(st.energy_available) }}</div></div>
+      <div class="kpi"><div class="k"><span class="ic">{{ icon('zap','sm') }}</span>能量质押</div>
+        <div class="v">{{ ((st.staked + st.delegated) / 1000000)|num(0) }}<small>TRX</small></div>
+        <div class="s">自用 {{ (st.staked / 1000000)|num(0) }} · 已委托 {{ (st.delegated / 1000000)|num(0) }}</div></div>
+    </div>
+    {% if st.unfreezing %}
+    <div class="plan-list" style="margin-top:14px">
+      {% for u in st.unfreezing %}<div class="p"><span>解押中 {{ (u.amount / 1000000)|num }} TRX</span><span class="{{ 'pos' if u.expire <= now else 'muted' }}">{{ '已可提取' if u.expire <= now else '可提取时间 ' ~ (u.expire|t) }}</span></div>{% endfor %}
+    </div>
+    {% endif %}
+    {% if ob.delegations or ob.hosting %}
+    <div class="muted" style="font-size:12.5px;margin-top:12px">{{ icon('shield','sm') }} 仍有 {{ ob.delegations }} 笔闪租、{{ ob.hosting }} 个托管由此钱包委托（{{ ((ob.deleg_sun + ob.hosting_sun) / 1000000)|num(0) }} TRX），回收时需要此钱包签名{% if not active %}，请保留至全部回收后再归集手续费余额{% endif %}。</div>
+    {% endif %}
+  </div>
+  <div class="card-foot" style="flex-wrap:wrap;gap:8px">
+    {% if not active %}
+    <details class="pop"><summary><span class="btn sm">{{ icon('refresh','sm') }}设为当前钱包</span></summary>
+      <div class="panel"><form method="post" action="/wallets/{{ w.address }}/activate" data-confirm="确认把服务钱包切换为 {{ w.address }}？机器人收款地址将立即改变。">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><h4>切换服务钱包</h4>{{ reauth(totp_on) }}<button class="btn sm">确认切换</button></form></div>
+    </details>
+    {% if ob.hosting %}
+    <details class="pop"><summary><span class="btn sm secondary">{{ icon('shield','sm') }}迁移托管到当前钱包</span></summary>
+      <div class="panel"><form method="post" action="/wallets/{{ w.address }}/migrate-hosting" data-confirm="把该钱包的 {{ ob.hosting }} 个托管委托迁移到当前钱包？">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><h4>迁移托管委托</h4>
+        <span class="muted" style="font-size:12px">由旧钱包回收后，立即由当前钱包重新委托，用户笔数不变。迁移完成后旧钱包即可解押。</span>
+        {{ reauth(totp_on) }}<button class="btn sm">确认迁移</button></form></div>
+    </details>
+    {% endif %}
+    <details class="pop"><summary><span class="btn sm secondary">{{ icon('download','sm') }}归集到当前钱包</span></summary>
+      <div class="panel"><form method="post" action="/wallets/{{ w.address }}/sweep" data-confirm="把该钱包的 USDT 与 TRX（预留手续费）转到当前钱包？">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><h4>归集余额</h4>
+        <span class="muted" style="font-size:12px">转出全部 USDT；TRX 预留手续费（仍有委托待回收时预留 30 TRX，否则 2 TRX）。已质押的 TRX 需先解押。</span>
+        {{ reauth(totp_on) }}<button class="btn sm">确认归集</button></form></div>
+    </details>
+    {% endif %}
+    {% if st.activated %}
+    <details class="pop"><summary><span class="btn sm secondary">{{ icon('zap','sm') }}质押</span></summary>
+      <div class="panel"><form method="post" action="/wallets/{{ w.address }}/stake" data-confirm="确认质押？质押的 TRX 解押需等待 14 天。">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><h4>质押 TRX（Stake 2.0）</h4>
+        <select class="input" name="resource"><option value="ENERGY">获取能量（出租能量/托管）</option><option value="BANDWIDTH">获取带宽（出租带宽）</option></select>
+        <div class="input-affix"><input class="input" name="trx" type="number" min="1" step="1" placeholder="数量" required><span>TRX</span></div>
+        {{ reauth(totp_on) }}<button class="btn sm">确认质押</button></form></div>
+    </details>
+    {% if st.staked %}
+    <details class="pop"><summary><span class="btn sm secondary">解押</span></summary>
+      <div class="panel"><form method="post" action="/wallets/{{ w.address }}/unstake" data-confirm="确认解押？14 天后才能提取，期间能量减少。">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><h4>解押（最多 {{ (st.staked / 1000000)|num(0) }} TRX）</h4>
+        <div class="input-affix"><input class="input" name="trx" type="number" min="1" step="1" max="{{ st.staked // 1000000 }}" placeholder="数量" required><span>TRX</span></div>
+        {{ reauth(totp_on) }}<button class="btn sm danger">确认解押</button></form></div>
+    </details>
+    {% endif %}
+    {% if st.unfreezing|selectattr('expire', 'le', now)|list %}
+    <details class="pop"><summary><span class="btn sm secondary">提取到期解押</span></summary>
+      <div class="panel"><form method="post" action="/wallets/{{ w.address }}/withdraw-unfrozen">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><h4>提取已到期的解押 TRX</h4>{{ reauth(totp_on) }}<button class="btn sm">确认提取</button></form></div>
+    </details>
+    {% endif %}
+    {% endif %}
+    <span class="muted" style="margin-left:auto;font-size:12px">添加于 {{ w.created_at|t }}</span>
+  </div>
+  {% endif %}
+</div>
+{% endfor %}
+{% endblock %}

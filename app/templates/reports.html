@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, empty with context %}
+{% block title %}利润报表{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>利润报表</h1><p>按天统计收入与成本（TRX）。能量成本为质押占用，不计入现金成本</p></div>
+  <div class="actions">
+    <nav class="tabs">{% for d in [7, 30, 90] %}<a href="?days={{ d }}" class="{{ 'on' if days == d }}">{{ d }} 天</a>{% endfor %}</nav>
+    <a class="btn secondary" href="/reports.csv?days={{ days }}">{{ icon('download','sm') }}导出 CSV</a>
+  </div>
+</div>
+<div class="kpis" style="margin-bottom:16px">
+  <div class="kpi"><div class="k"><span class="ic green">{{ icon('trend','sm') }}</span>收入合计</div><div class="v">{{ total.income_trx|amt }}<small>TRX</small></div></div>
+  <div class="kpi"><div class="k"><span class="ic red">{{ icon('gift','sm') }}</span>成本合计</div><div class="v">{{ total.cost_trx|amt }}<small>TRX</small></div><div class="s">返佣 {{ total.commission|amt }} · 红包 {{ total.coupon|amt }} · 坏账 {{ total.advance_loss|amt }}</div></div>
+  <div class="kpi"><div class="k"><span class="ic">{{ icon('coins','sm') }}</span>毛利</div><div class="v {{ 'neg' if total.profit_trx < 0 else '' }}">{{ total.profit_trx|amt }}<small>TRX</small></div></div>
+  <div class="kpi"><div class="k"><span class="ic blue">{{ icon('refresh','sm') }}</span>闪兑手续费（USDT）</div><div class="v">{{ total.swap_usdt|amt }}<small>USDT</small></div></div>
+</div>
+<div class="card"><div class="table-wrap"><table class="t">
+  <thead><tr><th>日期</th><th class="num">能量直租</th><th class="num">订单</th><th class="num">闪兑费</th><th class="num">提现费</th><th class="num">收入</th><th class="num">返佣</th><th class="num">红包</th><th class="num">坏账</th><th class="num">毛利</th><th class="num">闪兑费 USDT</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr><td class="nowrap"><b>{{ r.d }}</b></td>
+    <td class="num mono">{{ r.energy|amt }}</td><td class="num mono">{{ r.orders|amt }}</td><td class="num mono">{{ r.swap_trx|amt }}</td>
+    <td class="num mono">{{ r.wd_fee|amt }}</td><td class="num mono"><b>{{ r.income_trx|amt }}</b></td>
+    <td class="num mono neg">{{ r.commission|amt }}</td><td class="num mono neg">{{ r.coupon|amt }}</td><td class="num mono neg">{{ r.advance_loss|amt }}</td>
+    <td class="num mono {{ 'neg' if r.profit_trx < 0 else 'pos' }}"><b>{{ r.profit_trx|amt }}</b></td><td class="num mono">{{ r.swap_usdt|amt }}</td></tr>
+  {% else %}{{ empty(11, '该时间段暂无数据') }}{% endfor %}
+  </tbody></table></div></div>
+{% endblock %}

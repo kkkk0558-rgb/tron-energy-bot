@@ -1,0 +1,25 @@
+# systemd 部署示例：
+#   sudo cp deploy/tron-energy-bot.service /etc/systemd/system/
+#   修改下方 User / WorkingDirectory 为实际值
+#   sudo systemctl daemon-reload && sudo systemctl enable --now tron-energy-bot
+#   查看日志：journalctl -u tron-energy-bot -f
+[Unit]
+Description=TRON Energy Telegram Bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=bot
+WorkingDirectory=/opt/tron_energy_bot
+ExecStart=/opt/tron_energy_bot/.venv/bin/python main.py
+Restart=always
+RestartSec=5
+# 安全加固
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/tron_energy_bot
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
